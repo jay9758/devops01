@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: devops-task-pg-compose
+    environment:
+      POSTGRES_USER: taskapp
+      POSTGRES_PASSWORD: taskapp_password
+      POSTGRES_DB: taskdb
+    ports:
+      - "5435:5432"  
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskapp -d taskdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  api:
+    build: .
+    container_name: devops-task-api-compose
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "postgresql://taskapp:taskapp_password@postgres:5432/taskdb"
+    depends_on:
+      postgres:
+        condition: service_healthy      
+
+volumes:
+  postgres_data:      
